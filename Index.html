@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora Tasa de Cambio Diaria y Proyección — Cuba</title>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --card: #ffffff;
+      --text: #181a1f;
+      --muted: #5c6270;
+      --line: #dfe3ea;
+      --primary: #0f4c81;
+      --up: #b42318;
+      --down: #067647;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 920px; margin: 0 auto; display: grid; gap: 18px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    h1 { font-size: 1.35rem; margin-bottom: 6px; }
+    h2 { font-size: 1.1rem; margin-bottom: 12px; }
+    p.sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 14px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    input, select {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .kpi {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 11px;
+      background: #fafbfc;
+    }
+    .kpi span { display: block; font-size: 0.76rem; color: var(--muted); }
+    .kpi strong { font-size: 1.05rem; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 14px;
+      font-size: 0.88rem;
+    }
+    th, td {
+      border-bottom: 1px solid var(--line);
+      padding: 9px 8px;
+      text-align: left;
+    }
+    th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; }
+    .up { color: var(--up); font-weight: 700; }
+    .down { color: var(--down); font-weight: 700; }
+    .note { font-size: 0.8rem; color: var(--muted); margin-top: 10px; }
+    footer {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 18px 20px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    footer a {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    footer a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Calculadora Diaria y Proyección Estadística — Cuba</h1>
+      <p class="sub">Convierte entre CUP y divisas y simula estadísticas de subida o bajada a días futuros.</p>
+
+      <div class="grid">
+        <div>
+          <label for="currency">Divisa</label>
+          <select id="currency">
+            <option value="USD" data-rate="980">USD</option>
+            <option value="EUR" data-rate="1045">EUR</option>
+            <option value="MLC" data-rate="776">MLC</option>
+          </select>
+        </div>
+        <div>
+          <label for="rateToday">Tasa actual (CUP por 1 unidad)</label>
+          <input id="rateToday" type="number" step="0.01" value="980" />
+        </div>
+        <div>
+          <label for="amount">Monto a convertir</label>
+          <input id="amount" type="number" step="0.01" value="100" />
+        </div>
+        <div>
+          <label for="direction">Sentido de conversión</label>
+          <select id="direction">
+            <option value="toCup">Divisa → CUP</option>
+            <option value="fromCup">CUP → Divisa</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi"><span>Resultado hoy</span><strong id="outToday">—</strong></div>
+        <div class="kpi"><span>Tasa base diaria</span><strong id="outRate">—</strong></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Proyección Estadística a Días Futuros (500 simulaciones)</h2>
+      <div class="grid">
+        <div>
+          <label for="horizonDays">Días a proyectar</label>
+          <select id="horizonDays">
+            <option value="7">7 días</option>
+            <option value="15" selected>15 días</option>
+            <option value="30">30 días</option>
+          </select>
+        </div>
+        <div>
+          <label for="driftPct">Tendencia diaria esperada (%)</label>
+          <input id="driftPct" type="number" step="0.1" value="0.4" />
+        </div>
+        <div>
+          <label for="volPct">Volatilidad diaria estimada (%)</label>
+          <input id="volPct" type="number" step="0.1" value="1.8" />
+        </div>
+        <div style="display:flex;align-items:end;">
+          <button id="runSimBtn" type="button" style="width:100%;">Recalcular proyección</button>
+        </div>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi"><span>Probabilidad de SUBIR</span><strong id="probUp" class="up">—</strong></div>
+        <div class="kpi"><span>Probabilidad de BAJAR</span><strong id="probDown" class="down">—</strong></div>
+        <div class="kpi"><span>Mediana proyectada (P50)</span><strong id="p50Rate">—</strong></div>
+        <div class="kpi"><span>Rango probable (P10 – P90)</span><strong id="p10p90">—</strong></div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Día</th>
+            <th>Escenario Bajada (P10)</th>
+            <th>Mediana (P50)</th>
+            <th>Escenario Subida (P90)</th>
+            <th>Valor del monto en ese día</th>
+          </tr>
+        </thead>
+        <tbody id="projBody"></tbody>
+      </table>
+      <p class="note">Simulación estadística educativa basada en los parámetros ingresados; no constituye asesoría financiera ni garantía de mercado.</p>
+    </div>
+
+    <footer>
+      <p><strong>Emprendedores Cuba, un espacio de alianzas y experiencias</strong></p>
+      <p>Copyright Damián Flores Hernández — <a href="https://www.linkedin.com/in/damian-flores-hernandez" target="_blank" rel="noopener noreferrer">LinkedIn: https://www.linkedin.com/in/damian-flores-hernandez</a></p>
+    </footer>
+  </div>
+
+  <script>
+    function randn() {
+      let u = 0, v = 0;
+      while (u === 0) u = Math.random();
+      while (v === 0) v = Math.random();
+      return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+    }
+
+    function percentile(arr, p) {
+      const sorted = [...arr].sort((a, b) => a - b);
+      const idx = (sorted.length - 1) * p;
+      const lo = Math.floor(idx);
+      const hi = Math.ceil(idx);
+      if (lo === hi) return sorted[lo];
+      return sorted[lo] + (sorted[hi] - sorted[lo]) * (idx - lo);
+    }
+
+    function fmt(n) {
+      return Number(n).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function updateAll() {
+      const curr = document.getElementById("currency").value;
+      const rate = Math.max(0.01, parseFloat(document.getElementById("rateToday").value) || 0);
+      const amt = Math.max(0, parseFloat(document.getElementById("amount").value) || 0);
+      const dir = document.getElementById("direction").value;
+
+      const todayVal = dir === "toCup" ? amt * rate : amt / rate;
+      const todayUnit = dir === "toCup" ? "CUP" : curr;
+      document.getElementById("outToday").textContent = `${fmt(todayVal)} ${todayUnit}`;
+      document.getElementById("outRate").textContent = `1 ${curr} = ${fmt(rate)} CUP`;
+
+      const days = parseInt(document.getElementById("horizonDays").value, 10) || 15;
+      const mu = (parseFloat(document.getElementById("driftPct").value) || 0) / 100;
+      const sigma = Math.max(0, (parseFloat(document.getElementById("volPct").value) || 0) / 100);
+
+      const runs = 500;
+      const pathsByDay = Array.from({ length: days + 1 }, () => []);
+
+      for (let r = 0; r < runs; r++) {
+        let s = rate;
+        pathsByDay[0].push(s);
+        for (let d = 1; d <= days; d++) {
+          const shock = (mu - 0.5 * sigma * sigma) + sigma * randn();
+          s = Math.max(0.01, s * Math.exp(shock));
+          pathsByDay[d].push(s);
+        }
+      }
+
+      const finalArr = pathsByDay[days];
+      const ups = finalArr.filter(x => x > rate).length;
+      const downs = finalArr.filter(x => x < rate).length;
+      const p10Final = percentile(finalArr, 0.10);
+      const p50Final = percentile(finalArr, 0.50);
+      const p90Final = percentile(finalArr, 0.90);
+
+      document.getElementById("probUp").textContent = `${((ups / runs) * 100).toFixed(1)}%`;
+      document.getElementById("probDown").textContent = `${((downs / runs) * 100).toFixed(1)}%`;
+      document.getElementById("p50Rate").textContent = `${fmt(p50Final)} CUP`;
+      document.getElementById("p10p90").textContent = `${fmt(p10Final)} – ${fmt(p90Final)} CUP`;
+
+      const step = days <= 7 ? 1 : (days <= 15 ? 3 : 5);
+      const rows = [];
+      for (let d = step; d <= days; d += step) {
+        const arr = pathsByDay[d];
+        const a10 = percentile(arr, 0.10);
+        const a50 = percentile(arr, 0.50);
+        const a90 = percentile(arr, 0.90);
+        const convertedAtP50 = dir === "toCup" ? amt * a50 : amt / a50;
+        rows.push(`
+          <tr>
+            <td>Día ${d}</td>
+            <td class="down">${fmt(a10)} CUP</td>
+            <td><strong>${fmt(a50)} CUP</strong></td>
+            <td class="up">${fmt(a90)} CUP</td>
+            <td>${fmt(convertedAtP50)} ${todayUnit}</td>
+          </tr>
+        `);
+      }
+      if ((days % step) !== 0) {
+        const arr = pathsByDay[days];
+        const convertedAtP50 = dir === "toCup" ? amt * p50Final : amt / p50Final;
+        rows.push(`
+          <tr>
+            <td>Día ${days}</td>
+            <td class="down">${fmt(p10Final)} CUP</td>
+            <td><strong>${fmt(p50Final)} CUP</strong></td>
+            <td class="up">${fmt(p90Final)} CUP</td>
+            <td>${fmt(convertedAtP50)} ${todayUnit}</td>
+          </tr>
+        `);
+      }
+      document.getElementById("projBody").innerHTML = rows.join("");
+    }
+
+    document.getElementById("currency").addEventListener("change", (e) => {
+      const opt = e.target.selectedOptions[0];
+      if (opt && opt.dataset.rate) {
+        document.getElementById("rateToday").value = opt.dataset.rate;
+      }
+      updateAll();
+    });
+
+    ["rateToday", "amount", "direction", "horizonDays", "driftPct", "volPct"].forEach(id => {
+      document.getElementById(id).addEventListener("input", updateAll);
+      document.getElementById(id).addEventListener("change", updateAll);
+    });
+    document.getElementById("runSimBtn").addEventListener("click", updateAll);
+
+    updateAll();
+  </script>
+</body>
+</html>
